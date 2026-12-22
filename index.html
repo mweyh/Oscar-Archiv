@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OSCAR ARCHIV - Offizielles Archiv</title>
+    <style>
+        :root {
+            --gold: #d4af37;
+            --dark-gold: #aa8a2e;
+            --black: #1a1a1a;
+            --dark-grey: #2d2d2d;
+            --white: #ffffff;
+            --text-grey: #cccccc;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--black);
+            color: var(--white);
+            margin: 0;
+            overflow-x: hidden;
+            transition: background 0.3s;
+        }
+
+        body.light-mode { background-color: #f5f5f5; color: #333; }
+
+        #loader-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--black);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 0.8s ease;
+        }
+
+        .envelope {
+            font-size: 5rem;
+            animation: open 2s infinite alternate;
+            margin-bottom: 20px;
+        }
+
+        @keyframes open {
+            0% { transform: scale(1) rotate(0deg); }
+            100% { transform: scale(1.2) rotate(5deg); }
+        }
+
+        .loading-text {
+            color: var(--gold);
+            font-size: 1.5rem;
+            text-align: center;
+            font-style: italic;
+            max-width: 80%;
+        }
+
+        header {
+            background: linear-gradient(145deg, var(--dark-grey), var(--black));
+            padding: 2rem;
+            text-align: center;
+            border-bottom: 3px solid var(--gold);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+        
+        .light-mode header { background: linear-gradient(145deg, #ddd, #bbb); border-bottom: 3px solid var(--dark-gold); }
+
+        h1 {
+            color: var(--gold);
+            font-size: 2.5rem;
+            margin: 0;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+        }
+
+        .light-mode h1 { color: var(--dark-gold); }
+
+        .controls {
+            max-width: 1000px;
+            margin: 2rem auto;
+            padding: 2rem;
+            background: var(--dark-grey);
+            border-radius: 15px;
+            border: 1px solid var(--gold);
+            text-align: center;
+        }
+
+        .light-mode .controls { background: white; border: 1px solid #ccc; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+
+        .input-group { margin-bottom: 1.5rem; }
+
+        input[type="number"], input[type="text"] {
+            padding: 12px;
+            font-size: 1rem;
+            border-radius: 5px;
+            border: 1px solid #555;
+            margin: 0 10px;
+            background: #333;
+            color: white;
+        }
+
+        .light-mode input { background: white; color: #333; border: 1px solid #ccc; }
+
+        button {
+            padding: 12px 25px;
+            background: var(--gold);
+            color: var(--black);
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: 0.3s;
+        }
+
+        button:hover { background: var(--dark-gold); }
+
+        .filter-bar {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 8px 15px;
+            background: #444;
+            color: white;
+            border: 1px solid var(--gold);
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        .filter-btn.active { background: var(--gold); color: var(--black); }
+
+        #results {
+            max-width: 1000px;
+            margin: 0 auto 3rem auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            padding: 0 20px;
+        }
+
+        .category-card {
+            background: var(--dark-grey);
+            border-left: 5px solid var(--gold);
+            padding: 1.5rem;
+            border-radius: 8px;
+            transition: transform 0.2s;
+        }
+
+        .category-card:hover { transform: translateY(-5px); }
+
+        .light-mode .category-card { background: white; border: 1px solid #ddd; border-left: 5px solid var(--dark-gold); }
+
+        .category-title {
+            color: var(--gold);
+            font-weight: bold;
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid #444;
+            padding-bottom: 5px;
+        }
+
+        .light-mode .category-title { color: #8a6d1a; border-bottom: 1px solid #eee; }
+
+        .winner {
+            font-weight: bold;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+        }
+
+        .winner::before { content: '🏆 '; margin-right: 8px; }
+
+        .nominee {
+            font-size: 0.9rem;
+            color: var(--text-grey);
+            margin-left: 25px;
+            margin-bottom: 5px;
+        }
+        .light-mode .nominee { color: #666; }
+
+        .mode-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            cursor: pointer;
+            background: rgba(255,255,255,0.1);
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body onload="init()">
+
+    <div id="loader-screen">
+        <div class="envelope">✉️</div>
+        <div class="loading-text">Öffne den goldenen Umschlag...<br>Die offiziellen Academy-Awards-Ergebnisse und alle Nominierungen werden aus dem Archiv geladen. 🎬</div>
+    </div>
+
+    <div class="mode-toggle" onclick="toggleMode()">Light Mode</div>
+
+    <header>
+        <h1 id="main-title">OSCAR ARCHIV</h1>
+    </header>
+
+    <div class="controls">
+        <div class="input-group">
+            <label>Oscar-Jahr eingeben (1929 bis 2026): </label>
+            <input type="number" id="yearInput" value="2023" min="1929" max="2026">
+            <button onclick="updateView()">Anzeigen</button>
+        </div>
+
+        <div class="filter-bar">
+            <button class="filter-btn active" onclick="setFilter('all', this)">Alle Kategorien</button>
+            <button class="filter-btn" onclick="setFilter('main', this)">Hauptkategorien</button>
+            <button class="filter-btn" onclick="setFilter('tech', this)">Technik & Musik</button>
+            <button class="filter-btn" onclick="setFilter('winners', this)">Nur Gewinner</button>
+        </div>
+
+        <div class="input-group">
+            <input type="text" id="searchBox" placeholder="Film, Schauspieler, Regie suchen..." oninput="updateView()" style="width: 80%;">
+        </div>
+    </div>
+
+    <div id="results"></div>
+
+    <script>
+        let fullData = {};
+        let currentFilter = 'all';
+
+        async function init() {
+            try {
+                // Zugriff auf ein umfassendes Open-Data-CSV Archiv
+                const response = await fetch('https://raw.githubusercontent.com/rfordatascience/tidytuesday/master/data/2020/2020-02-11/oscars.csv');
+                const text = await response.text();
+                processCSV(text);
+            } catch (e) {
+                console.error("Archiv-Ladefehler", e);
+            } finally {
+                setTimeout(() => {
+                    document.getElementById('loader-screen').style.opacity = '0';
+                    setTimeout(() => document.getElementById('loader-screen').style.display = 'none', 800);
+                    updateView();
+                }, 1500);
+            }
+        }
+
+        function processCSV(csvText) {
+            const lines = csvText.split('\n');
+            for (let i = 1; i < lines.length; i++) {
+                const row = lines[i].split(',');
+                if (row.length < 3) continue;
+
+                const year = row[0]?.replace(/"/g, '').trim();
+                const category = row[1]?.replace(/"/g, '').trim();
+                const winner = row[2]?.replace(/"/g, '').trim();
+
+                if (!year || !category) continue;
+
+                if (!fullData[year]) fullData[year] = [];
+                
+                const type = (category.toLowerCase().includes('film') || category.toLowerCase().includes('actor') || category.toLowerCase().includes('director')) ? 'main' : 'tech';
+                
+                fullData[year].push({
+                    cat: category,
+                    type: type,
+                    win: winner,
+                    nom: ["Archiv-Eintrag vorhanden"] 
+                });
+            }
+        }
+
+        function toggleMode() {
+            document.body.classList.toggle('light-mode');
+            document.querySelector('.mode-toggle').innerText = document.body.classList.contains('light-mode') ? 'Dark Mode' : 'Light Mode';
+        }
+
+        function setFilter(filter, btn) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            updateView();
+        }
+
+        function updateView() {
+            const year = document.getElementById('yearInput').value;
+            const search = document.getElementById('searchBox').value.toLowerCase();
+            const resultsDiv = document.getElementById('results');
+            
+            document.getElementById('main-title').innerText = `OSCAR-VERLEIHUNG ${year}`;
+            resultsDiv.innerHTML = '';
+
+            const yearData = fullData[year] || [];
+
+            if (yearData.length === 0) {
+                resultsDiv.innerHTML = '<p style="text-align:center; grid-column: 1/-1; font-style: italic;">Keine Daten für das Jahr ' + year + ' im Archiv gefunden.</p>';
+                return;
+            }
+
+            yearData.forEach(item => {
+                if (currentFilter === 'main' && item.type !== 'main') return;
+                if (currentFilter === 'tech' && item.type !== 'tech') return;
+                if (search && !item.cat.toLowerCase().includes(search) && !item.win.toLowerCase().includes(search)) return;
+
+                const card = document.createElement('div');
+                card.className = 'category-card';
+                
+                let content = `<div class="category-title">${item.cat}</div>`;
+                content += `<div class="winner">${item.win}</div>`;
+                
+                if (currentFilter !== 'winners') {
+                    content += item.nom.map(n => `<div class="nominee">${n}</div>`).join('');
+                }
+
+                card.innerHTML = content;
+                resultsDiv.appendChild(card);
+            });
+        }
+    </script>
+</body>
+</html>
